@@ -171,12 +171,9 @@ async function resolveFullAudioUrl(title, artist) {
   const cached = streamUrlCache.get(cacheKey);
   if (cached && cached.expires > Date.now()) return cached.url;
 
-  // Prefer Innertube if it resolves quickly (<3.5s); otherwise use fast Saavn full-track audio
-  const [ytUrl, saavnUrl] = await Promise.all([
-    withTimeout(resolveFromInnertube(title, artist), 3500),
-    withTimeout(resolveFromSaavn(title, artist), 3500),
-  ]);
-  const resolved = ytUrl || saavnUrl;
+  // Try fast Saavn full-track audio first (~500ms); fall back to Innertube (<2.5s)
+  const saavnUrl = await withTimeout(resolveFromSaavn(title, artist), 3000);
+  const resolved = saavnUrl || (await withTimeout(resolveFromInnertube(title, artist), 2500));
   if (resolved) {
     streamUrlCache.set(cacheKey, { url: resolved, expires: Date.now() + 25 * 60 * 1000 });
     return resolved;
@@ -208,10 +205,19 @@ export async function handleMusicStream(req, res) {
     };
     if (req.headers.range) headers.range = req.headers.range;
 
-    const sig = AbortSignal.any([ac.signal, AbortSignal.timeout(10000)]);
-    let upstream = await fetch(target, { headers, redirect: "follow", signal: sig });
-    if (!upstream.ok && fallback && target !== fallback) {
-      upstream = await fetch(fallback, { headers, redirect: "follow", signal: sig });
+    let upstream = null;
+    try {
+      const sig = AbortSignal.any([ac.signal, AbortSignal.timeout(5000)]);
+      upstream = await fetch(target, { headers, redirect: "follow", signal: sig });
+    } catch {
+      upstream = null;
+    }
+    if ((!upstream || !upstream.ok) && fallback && target !== fallback && !ac.signal.aborted) {
+      const sig2 = AbortSignal.any([ac.signal, AbortSignal.timeout(8000)]);
+      upstream = await fetch(fallback, { headers, redirect: "follow", signal: sig2 });
+    }
+    if (!upstream) {
+      return res.status(502).send("Upstream audio unavailable");
     }
     res.status(upstream.status);
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");

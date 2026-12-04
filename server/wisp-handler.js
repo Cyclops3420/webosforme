@@ -23,7 +23,7 @@ export function attachWispRelay(httpServer) {
   });
 }
 
-function requestLargeHeaders(targetUrl, { method = "GET", headers = {}, body = null } = {}, redirectsLeft = 5) {
+async function requestViaNodeHttp(targetUrl, { method = "GET", headers = {}, body = null } = {}, redirectsLeft = 5) {
   return new Promise((resolve, reject) => {
     const u = new URL(targetUrl);
     const mod = u.protocol === "https:" ? https : http;
@@ -35,6 +35,7 @@ function requestLargeHeaders(targetUrl, { method = "GET", headers = {}, body = n
         headers,
         maxHeaderSize: MAX_HEADER_SIZE,
         family: 4,
+        agent: false,
       },
       (res) => {
         const status = res.statusCode || 200;
@@ -43,13 +44,13 @@ function requestLargeHeaders(targetUrl, { method = "GET", headers = {}, body = n
           const nextUrl = new URL(res.headers.location, u).toString();
           const nextMethod = status === 303 ? "GET" : method;
           const nextBody = nextMethod === "GET" ? null : body;
-          return resolve(requestLargeHeaders(nextUrl, { method: nextMethod, headers, body: nextBody }, redirectsLeft - 1));
+          return resolve(requestViaNodeHttp(nextUrl, { method: nextMethod, headers, body: nextBody }, redirectsLeft - 1));
         }
         resolve({ status, statusText: res.statusMessage || "OK", headers: res.headers, stream: res, finalUrl: u.toString() });
       }
     );
 
-    req.setTimeout(25000, () => {
+    req.setTimeout(12000, () => {
       req.destroy(new Error("Upstream request timeout"));
     });
     req.on("error", reject);
@@ -58,6 +59,33 @@ function requestLargeHeaders(targetUrl, { method = "GET", headers = {}, body = n
     }
     req.end();
   });
+}
+
+async function requestLargeHeaders(targetUrl, opts = {}) {
+  try {
+    const resp = await fetch(targetUrl, {
+      method: opts.method || "GET",
+      headers: opts.headers || {},
+      body: opts.body && opts.method !== "GET" && opts.method !== "HEAD" ? opts.body : undefined,
+      redirect: "follow",
+      signal: AbortSignal.timeout(10000),
+    });
+    const headersObj = {};
+    for (const [k, v] of resp.headers.entries()) {
+      headersObj[k] = v;
+    }
+    const { Readable } = await import("node:stream");
+    const stream = resp.body ? Readable.fromWeb(resp.body) : Readable.from([]);
+    return {
+      status: resp.status,
+      statusText: resp.statusText || "OK",
+      headers: headersObj,
+      stream,
+      finalUrl: resp.url || targetUrl,
+    };
+  } catch {
+    return requestViaNodeHttp(targetUrl, opts);
+  }
 }
 
 /**
