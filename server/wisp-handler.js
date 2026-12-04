@@ -34,6 +34,7 @@ function requestLargeHeaders(targetUrl, { method = "GET", headers = {}, body = n
         method,
         headers,
         maxHeaderSize: MAX_HEADER_SIZE,
+        family: 4,
       },
       (res) => {
         const status = res.statusCode || 200;
@@ -48,7 +49,7 @@ function requestLargeHeaders(targetUrl, { method = "GET", headers = {}, body = n
       }
     );
 
-    req.setTimeout(15000, () => {
+    req.setTimeout(25000, () => {
       req.destroy(new Error("Upstream request timeout"));
     });
     req.on("error", reject);
@@ -74,6 +75,8 @@ export async function handleWispHttpRelay(req, res) {
     }
 
     const fwdHeaders = {
+      "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+      "accept-language": "en-US,en;q=0.9",
       "accept-encoding": "identity",
       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36",
     };
@@ -140,6 +143,8 @@ export async function handleScramjetServerFallback(req, res) {
     const targetUrl = decodeURIComponent(raw);
     const upstream = await requestLargeHeaders(targetUrl, {
       headers: {
+        "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+        "accept-language": "en-US,en;q=0.9",
         "accept-encoding": "identity",
         "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36",
       },

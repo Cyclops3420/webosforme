@@ -106,45 +106,87 @@ export async function handleMusicArtist(req, res) {
 
 const streamUrlCache = new Map();
 
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+}
+
+async function resolveFromSaavn(title, artist) {
+  try {
+    const q = `${title} ${artist}`.trim();
+    const r = await fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(q)}&limit=6`, {
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const results = j?.data?.results || [];
+    const wantKaraoke = /karaoke|instrumental/i.test(title);
+    const match =
+      results.find((s) => {
+        const sName = (s.name || "").toLowerCase();
+        if (!wantKaraoke && /karaoke|instrumental|ringtone/i.test(sName)) return false;
+        return Number(s.duration) > 45 && Array.isArray(s.downloadUrl) && s.downloadUrl.length > 0;
+      }) || results.find((s) => Number(s.duration) > 45 && s.downloadUrl?.length);
+    if (!match) return null;
+    const best = match.downloadUrl[match.downloadUrl.length - 1]?.url;
+    return best || null;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveFromInnertube(title, artist) {
+  try {
+    const yt = await getInnertube();
+    const sr = await yt.search(`${title} ${artist} official audio`, { type: "video" });
+    const first = (sr.videos || []).find((v) => v.id);
+    if (!first?.id) return null;
+    for (const client of ["ANDROID", "IOS"]) {
+      try {
+        const info = await yt.getBasicInfo(first.id, { client });
+        const audioFmt =
+          info.streaming_data?.adaptive_formats?.find(
+            (f) => f.mime_type?.startsWith("audio/mp4") && (f.url || f.signature_cipher)
+          ) ||
+          info.streaming_data?.adaptive_formats?.find(
+            (f) => f.mime_type?.startsWith("audio/") && (f.url || f.signature_cipher)
+          ) ||
+          info.streaming_data?.formats?.[0];
+        const resolved = audioFmt?.url || audioFmt?.decipher?.(yt.session.player);
+        if (resolved) return resolved;
+      } catch {
+        // try next client
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 async function resolveFullAudioUrl(title, artist) {
   const cacheKey = `${artist}::${title}`.toLowerCase();
   const cached = streamUrlCache.get(cacheKey);
   if (cached && cached.expires > Date.now()) return cached.url;
 
-  try {
-    const yt = await getInnertube();
-    const sr = await yt.search(`${title} ${artist} official audio`, { type: "video" });
-    const first = (sr.videos || []).find((v) => v.id);
-    if (first?.id) {
-      for (const client of ["ANDROID", "IOS"]) {
-        try {
-          const info = await yt.getBasicInfo(first.id, { client });
-          const audioFmt =
-            info.streaming_data?.adaptive_formats?.find(
-              (f) => f.mime_type?.startsWith("audio/mp4") && (f.url || f.signature_cipher)
-            ) ||
-            info.streaming_data?.adaptive_formats?.find(
-              (f) => f.mime_type?.startsWith("audio/") && (f.url || f.signature_cipher)
-            ) ||
-            info.streaming_data?.formats?.[0];
-
-          const resolved = audioFmt?.url || audioFmt?.decipher?.(yt.session.player);
-          if (resolved) {
-            streamUrlCache.set(cacheKey, { url: resolved, expires: Date.now() + 25 * 60 * 1000 });
-            return resolved;
-          }
-        } catch {
-          // try next client
-        }
-      }
-    }
-  } catch {
-    // fallback below
+  // Prefer Innertube if it resolves quickly (<3.5s); otherwise use fast Saavn full-track audio
+  const [ytUrl, saavnUrl] = await Promise.all([
+    withTimeout(resolveFromInnertube(title, artist), 3500),
+    withTimeout(resolveFromSaavn(title, artist), 3500),
+  ]);
+  const resolved = ytUrl || saavnUrl;
+  if (resolved) {
+    streamUrlCache.set(cacheKey, { url: resolved, expires: Date.now() + 25 * 60 * 1000 });
+    return resolved;
   }
   return null;
 }
 
 export async function handleMusicStream(req, res) {
+  const ac = new AbortController();
+  req.on("close", () => ac.abort());
   try {
     const u = new URL(req.originalUrl, "http://localhost");
     const directUrl = u.searchParams.get("url");
@@ -166,9 +208,10 @@ export async function handleMusicStream(req, res) {
     };
     if (req.headers.range) headers.range = req.headers.range;
 
-    let upstream = await fetch(target, { headers, redirect: "follow" });
+    const sig = AbortSignal.any([ac.signal, AbortSignal.timeout(10000)]);
+    let upstream = await fetch(target, { headers, redirect: "follow", signal: sig });
     if (!upstream.ok && fallback && target !== fallback) {
-      upstream = await fetch(fallback, { headers, redirect: "follow" });
+      upstream = await fetch(fallback, { headers, redirect: "follow", signal: sig });
     }
     res.status(upstream.status);
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
@@ -176,16 +219,20 @@ export async function handleMusicStream(req, res) {
       const val = upstream.headers.get(h);
       if (val) res.setHeader(h, val);
     }
+    if (req.method === "HEAD") {
+      return res.end();
+    }
     if (upstream.body) {
       const reader = upstream.body.getReader();
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done || ac.signal.aborted) break;
         if (value) res.write(Buffer.from(value));
       }
     }
     return res.end();
   } catch (err) {
+    if (ac.signal.aborted) return res.end();
     return res.status(502).send(err?.message || "Audio stream error");
   }
 }
