@@ -1,0 +1,27 @@
+{
+  "name": "webosforme",
+  "version": "1.0.0",
+  "description": "macOS-inspired WebOS backed by a custom Wasm microkernel, OPFS virtual disk, Scramjet web-app embedding, and RAM-capped Linux execution.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "build:kernel": "node scripts/build-kernel.mjs",
+    "build": "node scripts/build-kernel.mjs",
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@mercuryworkshop/bare-mux": "^2.1.9",
+    "@mercuryworkshop/scramjet": "^2.1.0",
+    "@mercuryworkshop/wisp-js": "^0.5.4",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "express": "^5.0.0",
+    "fflate": "^0.8.2",
+    "v86": "^0.5.494",
+    "youtubei.js": "^18.3.0"
+  }
+}

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebOS — Wasm Microkernel Desktop</title>
+    <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
+    <link rel="stylesheet" href="/styles/os.css" />
+    <link rel="stylesheet" href="/styles/apps.css" />
+  </head>
+  <body>
+    <canvas id="os-wallpaper" aria-hidden="true"></canvas>
+    <header id="os-menubar" class="os-menubar"></header>
+    <main id="os-desktop" class="os-desktop"></main>
+    <nav id="os-dock" class="os-dock" aria-label="Application Dock"></nav>
+    <div id="os-drawer"></div>
+    <div id="os-spotlight"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+node_modules/
+public/artcraft-web/
+.DS_Store
+*.log
+.env

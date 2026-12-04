@@ -1,0 +1,668 @@
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+  --glass-blur: 28px;
+  --hairline: rgba(255, 255, 255, 0.18);
+  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --surface-glass: rgba(24, 28, 40, 0.56);
+  --surface-perf: rgba(22, 26, 36, 0.94);
+  --window-bg: rgba(22, 26, 38, 0.72);
+  --titlebar-bg: rgba(34, 40, 56, 0.65);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #3b82f6;
+  --radius-win: 12px;
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--text-main);
+  background: radial-gradient(circle at 20% 20%, #1d3557, #0b132b 65%, #1c1033);
+}
+
+.hidden {
+  display: none !important;
+}
+
+#os-wallpaper {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Frosted Glass & Gaussian Blur */
+body.fidelity-mode .os-menubar,
+body.fidelity-mode .dock-tray,
+body.fidelity-mode .spotlight-modal,
+body.fidelity-mode .os-window,
+body.fidelity-mode .os-context-menu,
+body.fidelity-mode .cc-popover,
+body.fidelity-mode .menubar-dropdown,
+body.fidelity-mode .drawer-backdrop {
+  backdrop-filter: blur(var(--glass-blur)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%);
+}
+
+body.perf-mode .os-menubar,
+body.perf-mode .dock-tray,
+body.perf-mode .spotlight-modal,
+body.perf-mode .os-window,
+body.perf-mode .os-context-menu,
+body.perf-mode .cc-popover,
+body.perf-mode .menubar-dropdown,
+body.perf-mode .drawer-backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--surface-perf);
+}
+
+/* Global Top Menu Bar */
+.os-menubar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-size: 13px;
+  background: var(--surface-glass);
+  border-bottom: 1px solid var(--hairline);
+  box-shadow: var(--specular);
+}
+
+.menubar-left,
+.menubar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menubar-logo,
+.menubar-item,
+.menubar-icon-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  font: inherit;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.15s ease, transform 0.15s var(--spring);
+}
+
+.menubar-logo:hover,
+.menubar-item:hover,
+.menubar-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.menubar-appname {
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.menubar-clock {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.92;
+}
+
+.menubar-dropdown,
+.os-context-menu,
+.cc-popover {
+  position: fixed;
+  background: rgba(28, 32, 46, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), var(--specular);
+  z-index: 9600;
+  animation: ctxPop 0.18s var(--spring);
+}
+
+.menubar-dropdown {
+  top: 31px;
+  min-width: 220px;
+}
+
+.os-context-menu {
+  min-width: 190px;
+}
+
+.cc-popover {
+  top: 32px;
+  right: 12px;
+  width: 260px;
+  padding: 12px;
+}
+
+.cc-title {
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  opacity: 0.85;
+}
+
+.cc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cc-tile {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border-radius: 8px;
+  padding: 10px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 0.15s var(--spring), background 0.15s ease;
+}
+
+.cc-tile:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.03);
+}
+
+.menubar-dropdown-item,
+.os-ctx-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.1s ease;
+}
+
+.menubar-dropdown-item:hover,
+.os-ctx-item:hover {
+  background: var(--accent);
+}
+
+.os-ctx-item.danger {
+  color: #fca5a5;
+}
+
+.os-ctx-item.danger:hover {
+  background: #dc2626;
+  color: #fff;
+}
+
+.menubar-dropdown-item kbd,
+.os-ctx-item kbd {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.menubar-sep,
+.os-ctx-sep {
+  height: 1px;
+  background: var(--hairline);
+  margin: 4px 6px;
+}
+
+/* Desktop & Windows */
+.os-desktop {
+  position: fixed;
+  inset: 28px 0 0 0;
+  z-index: 10;
+}
+
+.os-window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-win);
+  border: 1px solid var(--hairline);
+  background: var(--window-bg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52), var(--specular);
+  overflow: hidden;
+  transition: opacity 0.22s var(--spring), transform 0.24s var(--spring), box-shadow 0.2s ease;
+}
+
+.os-window-enter {
+  animation: winEnter 0.28s var(--spring);
+}
+
+@keyframes winEnter {
+  from { opacity: 0; transform: scale(0.92) translateY(14px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes ctxPop {
+  from { opacity: 0; transform: scale(0.94) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.os-window.focused {
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.7), var(--specular);
+}
+
+.os-window.minimized {
+  opacity: 0;
+  transform: scale(0.75) translateY(140px);
+  pointer-events: none;
+}
+
+.os-titlebar {
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: grab;
+}
+
+.os-window.dragging .os-titlebar {
+  cursor: grabbing;
+}
+
+.traffic-lights {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 64px;
+}
+
+.tl-btn {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: rgba(0, 0, 0, 0.65);
+  transition: transform 0.14s var(--spring), filter 0.14s ease;
+}
+
+.tl-btn svg {
+  width: 8px;
+  height: 8px;
+  opacity: 0.72;
+  transition: opacity 0.12s ease;
+}
+
+.traffic-lights:hover .tl-btn svg {
+  opacity: 1;
+}
+
+.tl-btn:hover {
+  transform: scale(1.12);
+}
+
+.tl-close { background: #ff5f57; }
+.tl-min { background: #febc2e; }
+.tl-zoom { background: #28c840; }
+
+.os-titlebar-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(248, 250, 252, 0.94);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.os-titlebar-spacer {
+  width: 64px;
+}
+
+.os-window-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.os-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  z-index: 5;
+}
+
+/* Bottom Dock */
+.os-dock {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8000;
+}
+
+.dock-tray {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: var(--surface-glass);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5), var(--specular);
+}
+
+.dock-item {
+  position: relative;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.24s var(--spring);
+  transform-origin: bottom center;
+}
+
+.dock-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--icon-bg, #3b82f6) 85%, #fff), var(--icon-bg, #3b82f6));
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.dock-tooltip {
+  position: absolute;
+  top: -34px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #fff;
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  border: 1px solid var(--hairline);
+  transition: opacity 0.14s ease, transform 0.14s var(--spring);
+}
+
+.dock-item:hover .dock-tooltip {
+  opacity: 1;
+}
+
+.dock-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  margin-top: 4px;
+  opacity: 0;
+}
+
+.dock-item.active .dock-dot {
+  opacity: 1;
+}
+
+.dock-sep {
+  width: 1px;
+  height: 36px;
+  background: var(--hairline);
+  margin: 0 2px 6px;
+}
+
+.dock-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+}
+
+.dock-item.bouncing {
+  animation: dock-bounce 0.75s var(--spring) 2;
+}
+
+@keyframes dock-bounce {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-20px); }
+}
+
+/* App Drawer (Launchpad) */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9700;
+  background: rgba(10, 14, 24, 0.62);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: winEnter 0.24s var(--spring);
+}
+
+.drawer-container {
+  width: min(920px, 92vw);
+  height: min(640px, 84vh);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.drawer-header {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+}
+
+.drawer-search {
+  width: 320px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 14px;
+  outline: none;
+  user-select: text;
+}
+
+.drawer-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 18px;
+  align-content: start;
+  padding: 10px;
+}
+
+.drawer-app-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.drawer-app-launch {
+  background: transparent;
+  border: none;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 12px;
+  transition: transform 0.2s var(--spring), background 0.15s ease;
+}
+
+.drawer-app-launch:hover {
+  transform: scale(1.07);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.drawer-app-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 17px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--icon-bg, #3b82f6) 85%, #fff), var(--icon-bg, #3b82f6));
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.drawer-app-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.drawer-app-cat {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.drawer-uninstall-btn {
+  position: absolute;
+  top: 2px;
+  right: 12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: #ef4444;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+
+/* Spotlight */
+.spotlight-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9800;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 14vh;
+}
+
+.spotlight-modal {
+  width: min(580px, 92vw);
+  border-radius: 14px;
+  background: var(--surface-glass);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  animation: ctxPop 0.2s var(--spring);
+}
+
+.spotlight-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.spotlight-input-row input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-size: 16px;
+  user-select: text;
+}
+
+.spotlight-input-row kbd {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--hairline);
+  color: var(--text-muted);
+}
+
+.spotlight-results {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.spotlight-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+}
+
+.spotlight-row.selected,
+.spotlight-row:hover {
+  background: rgba(59, 130, 246, 0.35);
+}
+
+.spotlight-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #93c5fd;
+  min-width: 48px;
+  text-align: center;
+}
+
+.spotlight-title { font-size: 13.5px; font-weight: 600; }
+.spotlight-sub { font-size: 11.5px; color: var(--text-muted); }
+.spotlight-empty { padding: 18px; text-align: center; color: var(--text-muted); font-size: 13px; }
